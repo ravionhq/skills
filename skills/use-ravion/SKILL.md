@@ -20,7 +20,7 @@ license: MIT
 allowed-tools: Bash(ravion:*), Bash(aws:*), Bash(brew:*), Bash(curl:*), Bash(npx:*), Bash(git:*), Bash(command:*), Bash(which:*)
 metadata:
   author: Ravion
-  version: "2.7.1"
+  version: "2.7.2"
   homepage: "https://www.ravion.com/docs"
 ---
 
@@ -66,7 +66,7 @@ Read the one file you need, when you need it. Each is a URL you can fetch; an in
 | Add, change, or remove infrastructure                                       | [`skills/use-ravion/project-config.md`](https://www.ravion.com/skills/use-ravion/project-config.md) |
 | Build and ship code, automate deploys, roll back                            | [`skills/use-ravion/pipelines.md`](https://www.ravion.com/skills/use-ravion/pipelines.md)           |
 | Inspect state, debug a failure, read logs                                   | [`skills/use-ravion/operations.md`](https://www.ravion.com/skills/use-ravion/operations.md)         |
-| Run GitHub Actions jobs on Ravion runners, migrate `runs-on`                | [Migrate GitHub Actions workflows](https://www.ravion.com/docs/github-actions/migrate-workflows.md) |
+| Run GitHub Actions jobs on Ravion runners (x86_64 sandboxes or ARM64 EC2), migrate `runs-on` | [Migrate GitHub Actions workflows](https://www.ravion.com/docs/github-actions/migrate-workflows.md) |
 | Install the CLI, sign in, finish setup, connect AWS or Git, config on merge | [`skills/use-ravion/setup.md`](https://www.ravion.com/skills/use-ravion/setup.md)                   |
 | Anything else — custom domains, secrets, quotas, a specific error           | Search the docs, per [Look things up](#look-things-up) below                                        |
 
@@ -146,6 +146,7 @@ Never:
 - Apply a change that touches existing infrastructure without `--autoapprove=false`. The file's `autoapprove: true` would apply its plan before the user sees it.
 - Write a GitHub Actions workflow, or ask for a `RAVION_API_KEY` repository secret, to plan or apply config files in a repository connected through the Ravion GitHub App. The app does that; the CLI fallback in [setup.md](https://www.ravion.com/skills/use-ravion/setup.md#apply-config-on-merge) is only for repositories without it.
 - Move GitHub Actions jobs to Ravion runners by changing only `runs-on`. Also swap vendor actions, set `clean: false` on checkout, and fix steps for a kept workspace; follow [Migrate GitHub Actions workflows](https://www.ravion.com/docs/github-actions/migrate-workflows.md).
+- Leave private-repository ARM jobs behind or move ARM-dependent jobs (ARM container images, native ARM binaries or installers, ARM-specific tests) to x86_64 sandboxes. Run them on `type=ec2` with a Graviton `instance_size` (such as `c8g.2xlarge+c7g.2xlarge`), `image=ubuntu-24`, and `disk_cache=auto`; omitting `image=ubuntu-24` boots Amazon Linux 2023 without Docker. Don't use `cpu=auto`, `memory=auto`, `disk=auto`, or `interruptible=true` on EC2 labels, and leave public-repository jobs that need ARM on their current runner (public repos run on sandboxes only).
 - Set `disk_cache=off` on a Ravion runner label to get past a failing step. It doesn't fix install or permission errors and makes every run cold; fix the error instead.
 - Remove or flip the file's `autoapprove` field without asking. It decides whether merged changes apply without review.
 - Run `terraform apply` against a Ravion stack. Stacks change only through their pipelines.
